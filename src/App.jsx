@@ -23,6 +23,7 @@ import Analytics from './pages/Analytics';
 import Categories from './pages/Categories';
 import Recurring from './pages/Recurring';
 import Reports from './pages/Reports';
+import SettingsPage from './pages/Settings';
 
 import { defaultCategories } from './data/categories';
 import { transactions as initialTransactions } from './data/transactions';
@@ -177,10 +178,15 @@ function App() {
           </nav>
 
           <div className="sidebar-bottom">
-            <div className="nav-item">
-              <Settings size={19} />
-              <span>Settings</span>
-            </div>
+            <NavLink
+  to="/settings"
+  className={({ isActive }) =>
+    `nav-item ${isActive ? 'active' : ''}`
+  }
+>
+  <Settings size={19} />
+  <span>Settings</span>
+</NavLink>
 
             <div className="profile">
               <div className="avatar">U</div>
@@ -267,6 +273,25 @@ function App() {
                 path="/reports"
                 element={<Reports transactions={transactions} />}
             />
+
+            <Route
+  path="/settings"
+  element={
+    <SettingsPage
+      transactions={transactions}
+      budgets={budgets}
+      goals={goals}
+      payments={payments}
+      categories={categories}
+      setTransactions={setTransactions}
+      setBudgets={setBudgets}
+      setGoals={setGoals}
+      setPayments={setPayments}
+      setCategories={setCategories}
+    />
+  }
+/>
+
 
             <Route
               path="*"

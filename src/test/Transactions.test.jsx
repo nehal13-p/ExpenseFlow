@@ -43,13 +43,19 @@ function renderTransactions() {
   return setTransactions;
 }
 
+function getTransactionTable() {
+  return within(screen.getByRole('table'));
+}
+
 describe('Transactions Page', () => {
   test('displays all transactions', () => {
     renderTransactions();
 
-    expect(screen.getByText('Grocery Shopping')).toBeInTheDocument();
-    expect(screen.getByText('Monthly Salary')).toBeInTheDocument();
-    expect(screen.getByText('Movie Tickets')).toBeInTheDocument();
+    const table = getTransactionTable();
+
+    expect(table.getByText('Grocery Shopping')).toBeInTheDocument();
+    expect(table.getByText('Monthly Salary')).toBeInTheDocument();
+    expect(table.getByText('Movie Tickets')).toBeInTheDocument();
   });
 
   test('searches transactions by description', async () => {
@@ -61,8 +67,10 @@ describe('Transactions Page', () => {
       'Grocery'
     );
 
-    expect(screen.getByText('Grocery Shopping')).toBeInTheDocument();
-    expect(screen.queryByText('Monthly Salary')).not.toBeInTheDocument();
+    const table = getTransactionTable();
+
+    expect(table.getByText('Grocery Shopping')).toBeInTheDocument();
+    expect(table.queryByText('Monthly Salary')).not.toBeInTheDocument();
   });
 
   test('searches transactions by category', async () => {
@@ -74,8 +82,10 @@ describe('Transactions Page', () => {
       'Entertainment'
     );
 
-    expect(screen.getByText('Movie Tickets')).toBeInTheDocument();
-    expect(screen.queryByText('Grocery Shopping')).not.toBeInTheDocument();
+    const table = getTransactionTable();
+
+    expect(table.getByText('Movie Tickets')).toBeInTheDocument();
+    expect(table.queryByText('Grocery Shopping')).not.toBeInTheDocument();
   });
 
   test('filters income transactions', async () => {
@@ -87,9 +97,11 @@ describe('Transactions Page', () => {
       'income'
     );
 
-    expect(screen.getByText('Monthly Salary')).toBeInTheDocument();
-    expect(screen.queryByText('Grocery Shopping')).not.toBeInTheDocument();
-    expect(screen.queryByText('Movie Tickets')).not.toBeInTheDocument();
+    const table = getTransactionTable();
+
+    expect(table.getByText('Monthly Salary')).toBeInTheDocument();
+    expect(table.queryByText('Grocery Shopping')).not.toBeInTheDocument();
+    expect(table.queryByText('Movie Tickets')).not.toBeInTheDocument();
   });
 
   test('filters expense transactions', async () => {
@@ -101,16 +113,20 @@ describe('Transactions Page', () => {
       'expense'
     );
 
-    expect(screen.getByText('Grocery Shopping')).toBeInTheDocument();
-    expect(screen.getByText('Movie Tickets')).toBeInTheDocument();
-    expect(screen.queryByText('Monthly Salary')).not.toBeInTheDocument();
+    const table = getTransactionTable();
+
+    expect(table.getByText('Grocery Shopping')).toBeInTheDocument();
+    expect(table.getByText('Movie Tickets')).toBeInTheDocument();
+    expect(table.queryByText('Monthly Salary')).not.toBeInTheDocument();
   });
 
   test('calls setTransactions when adding a transaction', async () => {
     const user = userEvent.setup();
     const setTransactions = renderTransactions();
 
-    await user.click(screen.getByRole('button', { name: /add transaction/i }));
+    await user.click(
+      screen.getByRole('button', { name: /add transaction/i })
+    );
 
     await user.type(
       screen.getByPlaceholderText('e.g. Grocery shopping'),
@@ -122,7 +138,15 @@ describe('Transactions Page', () => {
       'Utilities'
     );
 
-    await user.type(screen.getByPlaceholderText('Enter amount'), '1800');
+    await user.type(
+      screen.getByLabelText('Date'),
+      '2026-12-04'
+    );
+
+    await user.type(
+      screen.getByPlaceholderText('Enter amount'),
+      '1800'
+    );
 
     const addButtons = screen.getAllByRole('button', {
       name: 'Add Transaction'
@@ -138,6 +162,7 @@ describe('Transactions Page', () => {
     expect(updated).toHaveLength(4);
     expect(updated[0].title).toBe('Electricity Bill');
     expect(updated[0].category).toBe('Utilities');
+    expect(updated[0].date).toBe('2026-12-04');
     expect(updated[0].amount).toBe(1800);
     expect(updated[0].type).toBe('expense');
   });
@@ -146,7 +171,8 @@ describe('Transactions Page', () => {
     const user = userEvent.setup();
     const setTransactions = renderTransactions();
 
-    const groceryRow = screen.getByText('Grocery Shopping').closest('tr');
+    const table = getTransactionTable();
+    const groceryRow = table.getByText('Grocery Shopping').closest('tr');
 
     await user.click(
       within(groceryRow).getByRole('button', { name: 'Edit transaction' })
@@ -160,7 +186,9 @@ describe('Transactions Page', () => {
     await user.clear(screen.getByPlaceholderText('Enter amount'));
     await user.type(screen.getByPlaceholderText('Enter amount'), '1500');
 
-    await user.click(screen.getByRole('button', { name: /save changes/i }));
+    await user.click(
+      screen.getByRole('button', { name: /save changes/i })
+    );
 
     expect(setTransactions).toHaveBeenCalled();
 
@@ -178,7 +206,8 @@ describe('Transactions Page', () => {
 
     vi.spyOn(window, 'confirm').mockReturnValue(true);
 
-    const groceryRow = screen.getByText('Grocery Shopping').closest('tr');
+    const table = getTransactionTable();
+    const groceryRow = table.getByText('Grocery Shopping').closest('tr');
 
     await user.click(
       within(groceryRow).getByRole('button', { name: 'Delete transaction' })
@@ -201,7 +230,8 @@ describe('Transactions Page', () => {
 
     vi.spyOn(window, 'confirm').mockReturnValue(false);
 
-    const groceryRow = screen.getByText('Grocery Shopping').closest('tr');
+    const table = getTransactionTable();
+    const groceryRow = table.getByText('Grocery Shopping').closest('tr');
 
     await user.click(
       within(groceryRow).getByRole('button', { name: 'Delete transaction' })
@@ -223,4 +253,65 @@ describe('Transactions Page', () => {
 
     expect(screen.getByText('No transactions found.')).toBeInTheDocument();
   });
+
+
+  test('displays the total number of matching transactions', () => {
+    renderTransactions();
+
+    const summary = document.querySelector('.transaction-summary-grid');
+
+    expect(within(summary).getByText('Total Transactions')).toBeInTheDocument();
+    expect(within(summary).getByText('3')).toBeInTheDocument();
+    expect(within(summary).getByText('Matching transactions')).toBeInTheDocument();
+  });
+
+    test('calculates total income correctly', () => {
+    renderTransactions();
+
+    const summary = document.querySelector('.transaction-summary-grid');
+    const incomeCard = summary.querySelectorAll('.summary-card')[1];
+
+    expect(within(incomeCard).getByText('Total Income')).toBeInTheDocument();
+    expect(within(incomeCard).getByText('₹25,000.00')).toBeInTheDocument();
+  });
+
+  test('calculates total expenses correctly', () => {
+    renderTransactions();
+
+    const summary = document.querySelector('.transaction-summary-grid');
+
+    expect(within(summary).getByText('Total Expenses')).toBeInTheDocument();
+    expect(within(summary).getByText('₹1,700.00')).toBeInTheDocument();
+  });
+
+  test('calculates average transaction amount correctly', () => {
+    renderTransactions();
+
+    const summary = document.querySelector('.transaction-summary-grid');
+
+    expect(within(summary).getByText('Average Transaction')).toBeInTheDocument();
+    expect(within(summary).getByText('₹8,900.00')).toBeInTheDocument();
+  });
+
+    test('displays the highest transaction correctly', () => {
+    renderTransactions();
+
+    const summary = document.querySelector('.transaction-summary-grid');
+    const highestCard = summary.querySelectorAll('.summary-card')[4];
+
+    expect(within(highestCard).getByText('Highest Transaction')).toBeInTheDocument();
+    expect(within(highestCard).getByText('₹25,000.00')).toBeInTheDocument();
+    expect(within(highestCard).getByText('Monthly Salary')).toBeInTheDocument();
+  });
+
+  test('displays the lowest transaction correctly', () => {
+    renderTransactions();
+
+    const summary = document.querySelector('.transaction-summary-grid');
+
+    expect(within(summary).getByText('Lowest Transaction')).toBeInTheDocument();
+    expect(within(summary).getByText('₹500.00')).toBeInTheDocument();
+    expect(within(summary).getByText('Movie Tickets')).toBeInTheDocument();
+  });
+
 });
